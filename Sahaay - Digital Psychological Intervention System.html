@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sahaay - Digital Psychological Intervention System</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Lucide icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom CSS for a soothing, friendly UI */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        :root {
+            --color-primary-soft: #a5b4fc; /* Sky/Indigo 300 */
+            --color-primary-dark: #4338ca;  /* Indigo 700 */
+            --color-bg-subtle: #f8fafc;    /* Slate 50 */
+            --color-card-bg: #ffffff;
+            --color-admin-bg: #1e3a8a; /* Dark Blue 800 */
+            --color-admin-card-bg: #ffffff;
+            --color-pie-happy: #34d399; /* Emerald 400 */
+            --color-pie-anxious: #fcd34d; /* Amber 300 */
+            --color-pie-stressed: #f87171; /* Red 400 */
+            --color-pie-sad: #818cf8; /* Indigo 400 */
+            --color-pie-angry: #c084fc; /* Violet 400 */
+            --color-pie-neutral: #94a3b8; /* Slate 400 */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-bg-subtle);
+            min-height: 100vh;
+        }
+        .tab-button {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        /* Figma-style chat bubbles */
+        .chat-message-user {
+            background-color: var(--color-primary-dark);
+            color: white;
+            border-top-right-radius: 1.5rem; /* rounded-3xl */
+            border-bottom-right-radius: 0.5rem; /* rounded-xl */
+            border-top-left-radius: 1.5rem;
+            border-bottom-left-radius: 1.5rem;
+            max-width: 80%;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .chat-message-ai {
+            background-color: #e0e7ff; /* Indigo 200 */
+            color: #1f2937; /* Dark text */
+            border-top-left-radius: 1.5rem;
+            border-bottom-left-radius: 0.5rem;
+            border-top-right-radius: 1.5rem;
+            border-bottom-right-radius: 1.5rem;
+            max-width: 80%;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        }
+        .loading-dot {
+            animation: bounce 0.6s infinite alternate;
+        }
+        .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce {
+            to { transform: translateY(-3px); }
+        }
+
+        /* Styling for the Screening Questionnaires */
+        .screening-question {
+            background-color: #ffffff;
+            padding: 1rem;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #e5e7eb;
+        }
+        .screening-question label {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem 0.75rem;
+            margin-right: 0.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .screening-question input[type="radio"]:checked + label {
+            background-color: #e0e7ff; /* Indigo 100 */
+            color: #4f46e5; /* Indigo 600 */
+            font-weight: 600;
+        }
+        /* Admin specific styles */
+        .admin-bg {
+            background-color: var(--color-admin-bg);
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+        .admin-card {
+            background-color: var(--color-admin-card-bg);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="selection:bg-indigo-200">
+
+    <div id="app" class="max-w-4xl mx-auto p-4 md:p-8">
+
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-5xl font-extrabold text-gray-900 leading-tight">Sahaay</h1>
+            <p class="text-gray-500 mt-2 text-lg">Your Compassionate Digital Wellness Companion</p>
+            <!-- User ID Display (MANDATORY for multi-user apps) -->
+            <div class="inline-block mt-4 p-2 bg-white rounded-full shadow-sm text-sm border border-gray-100">
+                <span class="text-gray-600 font-medium">User ID:</span> 
+                <span id="user-id-display" class="font-mono text-indigo-600 break-all text-xs">Loading...</span>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs (Segmented Control Style) -->
+        <nav class="flex p-1 bg-white rounded-full shadow-xl shadow-indigo-100 mb-10">
+            <button class="tab-button p-3 flex-1 text-center text-gray-500 rounded-full flex items-center justify-center space-x-2 text-sm md:text-base font-medium" data-tab="chat">
+                <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                <span class="hidden sm:inline">AI First-Aid</span>
+            </button>
+            <button class="tab-button p-3 flex-1 text-center text-gray-500 rounded-full flex items-center justify-center space-x-2 text-sm md:text-base font-medium" data-tab="screening">
+                <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                <span class="hidden sm:inline">Screening</span>
+            </button>
+            <button class="tab-button p-3 flex-1 text-center text-gray-500 rounded-full flex items-center justify-center space-x-2 text-sm md:text-base font-medium" data-tab="booking">
+                <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                <span class="hidden sm:inline">Booking</span>
+            </button>
+            <button class="tab-button p-3 flex-1 text-center text-gray-500 rounded-full flex items-center justify-center space-x-2 text-sm md:text-base font-medium" data-tab="resources">
+                <i data-lucide="library" class="w-5 h-5"></i>
+                <span class="hidden sm:inline">Resources</span>
+            </button>
+            <button class="tab-button p-3 flex-1 text-center text-gray-500 rounded-full flex items-center justify-center space-x-2 text-sm md:text-base font-medium" data-tab="peer-support">
+                <i data-lucide="users" class="w-5 h-5"></i>
+                <span class="hidden sm:inline">Peer Support</span>
+            </button>
+            <!-- Admin Tab -->
+            <button class="tab-button p-3 flex-1 text-center text-gray-500 rounded-full flex items-center justify-center space-x-2 text-sm md:text-base font-medium" data-tab="admin">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                <span class="hidden sm:inline">Admin</span>
+            </button>
+        </nav>
+
+        <!-- Content Area -->
+        <main id="content-area">
+
+            <!-- 1. AI-Guided Chat Support (Chat Tab) -->
+            <div id="chat-tab" class="tab-content">
+                <div class="bg-white p-6 md:p-8 rounded-3xl shadow-2xl shadow-gray-200 border border-gray-100">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-6 flex items-center space-x-3 border-b pb-4 border-gray-100">
+                        <i data-lucide="message-square-text" class="w-7 h-7 text-indigo-500"></i>
+                        <span>Confidential Chat Bot (Live AI)</span>
+                    </h2>
+                    <div id="chat-box" class="h-[450px] overflow-y-auto p-4 border rounded-2xl bg-slate-50 flex flex-col space-y-4 mb-6 scroll-smooth">
+                        <!-- Initial AI Message -->
+                        <div class="flex justify-start">
+                            <div class="chat-message-ai p-4 shadow-md text-sm">
+                                Welcome! I'm Sahaay, your confidential AI Chat bot. I'm here to listen and offer simple, safe coping tips. How are you feeling today?
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="flex space-x-3">
+                        <input type="text" id="chat-input" placeholder="Type your concerns here..." class="flex-1 p-4 border border-gray-300 rounded-2xl focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 transition duration-150 shadow-inner">
+                        <button id="send-btn" class="bg-indigo-600 text-white p-4 rounded-2xl hover:bg-indigo-700 transition duration-150 shadow-lg shadow-indigo-300 active:scale-[.98] transform flex items-center">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                    <p id="chat-error-message" class="text-red-500 text-sm mt-2 hidden">Error: The connection timed out. Please try again.</p>
+                </div>
+            </div>
+
+            <!-- 1.5. Screening Tools (PHQ-9 & GAD-7 Tab) -->
+            <div id="screening-tab" class="tab-content hidden">
+                <div class="bg-white p-6 md:p-8 rounded-3xl shadow-2xl shadow-blue-200 border border-blue-100">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-6 flex items-center space-x-3 border-b pb-4 border-gray-100">
+                        <i data-lucide="clipboard-list" class="w-7 h-7 text-blue-500"></i>
+                        <span>Confidential Mental Wellness Check (PHQ-9 & GAD-7)</span>
+                    </h2>
+                    <p class="text-gray-600 mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 text-sm">
+                        Please answer the questions below based on how you have felt over the last **two weeks**. Your responses are anonymous and help us understand collective campus needs.
+                    </p>
+
+                    <!-- PHQ-9 (Patient Health Questionnaire - Depression) -->
+                    <form id="phq-9-form" class="mb-10">
+                        <h3 class="font-bold text-xl text-blue-700 mb-4">PHQ-9: Depression Assessment</h3>
+                        <div id="phq-9-questions">
+                            <!-- Questions will be rendered here by JS -->
+                            <div class="text-center text-gray-500 py-6">Loading forms...</div>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 text-white p-4 rounded-xl hover:bg-blue-700 transition duration-150 shadow-lg shadow-blue-300 font-semibold active:scale-[.98]">
+                            Calculate PHQ-9 Score
+                        </button>
+                        <div id="phq-9-result" class="mt-4 p-4 rounded-xl text-center font-semibold hidden"></div>
+                    </form>
+
+                    <!-- GAD-7 (Generalized Anxiety Disorder - Anxiety) -->
+                    <form id="gad-7-form">
+                        <h3 class="font-bold text-xl text-blue-700 mb-4">GAD-7: Anxiety Assessment</h3>
+                        <div id="gad-7-questions">
+                            <!-- Questions will be rendered here by JS -->
+                            <div class="text-center text-gray-500 py-6">Loading forms...</div>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 text-white p-4 rounded-xl hover:bg-blue-700 transition duration-150 shadow-lg shadow-blue-300 font-semibold active:scale-[.98]">
+                            Calculate GAD-7 Score
+                        </button>
+                        <div id="gad-7-result" class="mt-4 p-4 rounded-xl text-center font-semibold hidden"></div>
+                    </form>
+                </div>
+            </div>
+
+
+            <!-- 2. Confidential Booking System (Booking Tab) -->
+            <div id="booking-tab" class="tab-content hidden">
+                <div class="bg-white p-8 rounded-3xl shadow-2xl shadow-indigo-200 border border-indigo-100">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-6 flex items-center space-x-3 border-b pb-4 border-gray-100">
+                        <i data-lucide="calendar-check" class="w-7 h-7 text-purple-500"></i>
+                        <span>Private Appointment Scheduling</span>
+                    </h2>
+                    <p class="text-gray-600 mb-8 bg-purple-50 p-4 rounded-xl border border-purple-100 text-sm">
+                        Your privacy is our priority. All booking data is highly confidential and only visible to the professional counselor.
+                    </p>
+
+                    <form id="booking-form">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Counsellor Selection -->
+                            <div class="space-y-2">
+                                <label for="counsellor" class="block text-sm font-medium text-gray-700">Select Professional</label>
+                                <select id="counsellor" required class="w-full p-4 border border-gray-300 rounded-xl focus:ring-purple-500 focus:border-purple-500 transition">
+                                    <option value="" disabled selected>Choose a counselor...</option>
+                                    <option value="Azhar Irfan (General Counselling)">Mr. Azhar Irfan (General Counselling)</option>
+                                    <option value="Harimohan kumar (Stress & Academic Focus)">Mr. Harimohan Kumar (Stress & Academic Focus)</option>
+                                    <option value="Kashif Raza Khan (General Counselling)">Mr. Kashif Raza Khan (General Counselling)</option>
+                                    <option value="Shubham Raj (General Counselling)">Mr. shubham Raj(General Counselling)</option>
+                                    <option value="Supriya Saloni (Stress & Academic Focus)">Mrs.Supriya Saloni (Stress & Academic Focus)</option>
+                                    <option value="Risu Raj (Stress & Academic Focus)">Mr. Risu Raj (Stress & Academic Focus)</option>
+                                </select>
+                            </div>
+                            <!-- Date & Time Selection -->
+                            <div class="space-y-2">
+                                <label for="datetime" class="block text-sm font-medium text-gray-700">Preferred Date & Time</label>
+                                <input type="datetime-local" id="datetime" required class="w-full p-4 border border-gray-300 rounded-xl focus:ring-purple-500 focus:border-purple-500 transition">
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="space-y-2 mt-4">
+                            <label for="booking-notes" class="block text-sm font-medium text-gray-700">Brief Note (Optional, for Counselor)</label>
+                            <textarea id="booking-notes" rows="3" placeholder="I'm dealing with exam stress and trouble sleeping." class="w-full p-4 border border-gray-300 rounded-xl focus:ring-purple-500 focus:border-purple-500 transition"></textarea>
+                        </div>
+    
+                        <!-- Submission -->
+                        <div class="mt-8">
+                            <button type="submit" id="booking-submit-btn" class="w-full bg-purple-600 text-white p-4 rounded-xl hover:bg-purple-700 transition duration-150 shadow-lg shadow-purple-300 font-semibold active:scale-[.98]">
+                                Confirm Private Booking
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="mt-6 pt-4 border-t border-purple-100">
+                        <h4 class="font-bold text-lg text-purple-700 mb-2">Immediate Crisis Support</h4>
+                        <a href="tel:+91 9931664792" class="flex items-center space-x-2 text-red-600 font-semibold p-3 bg-red-100 rounded-lg hover:bg-red-200 transition">
+                            <i data-lucide="phone-call" class="w-5 h-5"></i>
+                            <span>Campus Crisis Helpline: +91 9931664792 (24/7)</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Psychoeducational Resource Hub (Resources Tab) -->
+            <div id="resources-tab" class="tab-content hidden">
+                <div class="bg-white p-8 rounded-3xl shadow-2xl shadow-emerald-200 border border-emerald-100">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-6 flex items-center space-x-3 border-b pb-4 border-gray-100">
+                        <i data-lucide="book-open-check" class="w-7 h-7 text-emerald-500"></i>
+                        <span>Psychoeducational Hub</span>
+                    </h2>
+                    <p class="text-gray-600 mb-8">Access self-help guides, regional language content, and relaxation media.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Resource Card 1 -->
+                        <div class="bg-emerald-50 p-5 rounded-2xl shadow-md border-l-4 border-emerald-400 hover:shadow-lg transition duration-200">
+                            <h3 class="font-bold text-xl text-emerald-800 flex items-center space-x-2"><i data-lucide="video" class="w-5 h-5"></i> <span>5-Minute Meditation</span></h3>
+                            <p class="text-sm text-gray-600 mt-2">Simple guided video to reduce immediate stress and anxiety.</p>
+                            <span class="inline-block mt-3 text-xs font-semibold text-emerald-700 px-3 py-1 rounded-full bg-emerald-200">Regional Language Support</span>
+                        </div>
+                        <!-- Resource Card 2 -->
+                        <div class="bg-emerald-50 p-5 rounded-2xl shadow-md border-l-4 border-emerald-400 hover:shadow-lg transition duration-200">
+                            <h3 class="font-bold text-xl text-emerald-800 flex items-center space-x-2"><i data-lucide="volume-2" class="w-5 h-5"></i> <span>Deep Sleep Audio Track</span></h3>
+                            <p class="text-sm text-gray-600 mt-2">A 30-minute relaxation track to manage sleep disorders.</p>
+                            <span class="inline-block mt-3 text-xs font-semibold text-emerald-700 px-3 py-1 rounded-full bg-emerald-200">Audio Wellness</span>
+                        </div>
+                        <!-- Resource Card 3 -->
+                        <div class="bg-emerald-50 p-5 rounded-2xl shadow-md border-l-4 border-emerald-400 hover:shadow-lg transition duration-200">
+                            <h3 class="font-bold text-xl text-emerald-800 flex items-center space-x-2"><i data-lucide="file-text" class="w-5 h-5"></i> <span>Academic Stress Guide</span></h3>
+                            <p class="text-sm text-gray-600 mt-2">Tailored strategies for semester-end pressures.</p>
+                            <span class="inline-block mt-3 text-xs font-semibold text-emerald-700 px-3 py-1 rounded-full bg-emerald-200">Study Help</span>
+                        </div>
+                        <!-- Resource Card 4 -->
+                        <div class="bg-emerald-50 p-5 rounded-2xl shadow-md border-l-4 border-emerald-400 hover:shadow-lg transition duration-200">
+                            <h3 class="font-bold text-xl text-emerald-800 flex items-center space-x-2"><i data-lucide="users-round" class="w-5 h-5"></i> <span>Overcoming Isolation</span></h3>
+                            <p class="text-sm text-gray-600 mt-2">Tips on building healthy social circles in the campus environment.</p>
+                            <span class="inline-block mt-3 text-xs font-semibold text-emerald-700 px-3 py-1 rounded-full bg-emerald-200">Social Wellbeing</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Peer Support Platform (Peer Support Tab) -->
+            <div id="peer-support-tab" class="tab-content hidden">
+                <div class="bg-white p-6 md:p-8 rounded-3xl shadow-2xl shadow-yellow-200 border border-yellow-100">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-6 flex items-center space-x-3 border-b pb-4 border-gray-100">
+                        <i data-lucide="heart-handshake" class="w-7 h-7 text-yellow-500"></i>
+                        <span>Live Peer Support Threads</span>
+                    </h2>
+                    <p class="text-gray-600 mb-6 bg-yellow-50 p-4 rounded-xl border border-yellow-100 text-sm">
+                        This is a community space. Posts are visible to all users. Please maintain respect and confidentiality.
+                    </p>
+
+                    <!-- New Thread Form -->
+                    <form id="new-thread-form" class="mb-8 p-4 bg-gray-50 rounded-2xl shadow-inner border border-gray-200">
+                        <h3 class="font-bold text-lg text-gray-700 mb-3">Start a New Discussion</h3>
+                        <input type="text" id="thread-title" placeholder="Topic Title (e.g., Struggling with Finals)" required class="w-full p-3 mb-3 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500">
+                        <textarea id="thread-content" placeholder="Share your experience or question here..." rows="3" required class="w-full p-3 mb-4 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500"></textarea>
+                        <button type="submit" id="post-thread-btn" class="w-full bg-yellow-600 text-white p-3 rounded-xl hover:bg-yellow-700 transition duration-150 shadow-lg shadow-yellow-300 font-semibold active:scale-[.98]">
+                            Post Thread Anonymously
+                        </button>
+                    </form>
+
+                    <!-- Threads Container -->
+                    <h3 class="font-bold text-xl text-gray-700 mb-4 flex items-center space-x-2">
+                        <i data-lucide="list-ordered" class="w-5 h-5"></i>
+                        <span>Current Threads</span>
+                    </h3>
+                    <div id="threads-container" class="space-y-4">
+                        <!-- Threads will be rendered here by JavaScript -->
+                        <div id="loading-threads" class="text-center text-gray-500 py-6">
+                            <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto text-yellow-500"></i>
+                            <p class="mt-2">Loading peer threads...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 5. Admin Dashboard (Admin Tab) -->
+            <div id="admin-tab" class="tab-content hidden">
+                <div class="admin-bg">
+                    <h2 class="text-2xl font-bold text-white mb-6 flex items-center space-x-3">
+                        <i data-lucide="layout-dashboard" class="w-7 h-7 text-indigo-300"></i>
+                        <span>Journal Sentiment Insights</span>
+                    </h2>
+
+                    <!-- Top Metrics -->
+                    <div id="analytics-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                        <!-- Stat Card 1: Total Entries -->
+                        <div class="admin-card">
+                            <p class="text-sm font-medium text-gray-500 flex items-center space-x-2">
+                                Total Entries <i data-lucide="file-text" class="w-4 h-4"></i>
+                            </p>
+                            <p id="stat-total-entries" class="text-3xl font-bold text-gray-800 mt-1">...</p>
+                        </div>
+                        <!-- Stat Card 2: Positive Sentiment -->
+                        <div class="admin-card">
+                            <p class="text-sm font-medium text-gray-500 flex items-center space-x-2">
+                                Positive Sentiment <i data-lucide="smile" class="w-4 h-4 text-emerald-500"></i>
+                            </p>
+                            <p id="stat-positive-sentiment" class="text-3xl font-bold text-emerald-600 mt-1">...</p>
+                        </div>
+                        <!-- Stat Card 3: Negative Sentiment -->
+                        <div class="admin-card">
+                            <p class="text-sm font-medium text-gray-500 flex items-center space-x-2">
+                                Negative Sentiment <i data-lucide="frown" class="w-4 h-4 text-red-500"></i>
+                            </p>
+                            <p id="stat-negative-sentiment" class="text-3xl font-bold text-red-600 mt-1">...</p>
+                        </div>
+                        <!-- Stat Card 4: Risk Alerts -->
+                        <div class="admin-card">
+                            <p class="text-sm font-medium text-gray-500 flex items-center space-x-2">
+                                Risk Alerts <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i>
+                            </p>
+                            <p id="stat-risk-alerts" class="text-3xl font-bold text-amber-600 mt-1">...</p>
+                        </div>
+                    </div>
+
+                    <!-- Charts Area -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <!-- Chart 1: Weekly Sentiment Trends (Bar Chart) -->
+                        <div class="admin-card">
+                            <h3 class="font-bold text-lg text-gray-700 mb-4">Weekly Sentiment Trends (Mock)</h3>
+                            <div id="chart-mockup" class="h-64 w-full flex items-end justify-between p-2">
+                                <!-- Bars rendered by JS -->
+                                <div class="text-center text-gray-500 w-full py-6">
+                                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto text-indigo-500"></i>
+                                    <p class="mt-2">Calculating trends...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chart 2: Emotion Distribution (Pie Chart Mockup) -->
+                        <div class="admin-card">
+                            <h3 class="font-bold text-lg text-gray-700 mb-4">Emotion Distribution (Mock)</h3>
+                            <div id="pie-chart-mockup" class="flex flex-col md:flex-row items-center justify-around h-64">
+                                <!-- Pie Chart and Legend rendered by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Custom Alert/Modal Structure (Replaces native alert/confirm) -->
+    <div id="custom-alert-modal" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-full transform transition-all duration-300 scale-95" id="alert-content">
+            <h3 id="alert-title" class="text-xl font-bold text-gray-800 mb-3">Alert Title</h3>
+            <p id="alert-message" class="text-gray-600 mb-6 text-sm"></p>
+            <button onclick="closeCustomAlert()" class="w-full bg-indigo-600 text-white p-3 rounded-xl hover:bg-indigo-700 font-semibold transition active:scale-[.98]">
+                OK, Got it
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript & Firebase Setup -->
+    <script type="module">
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // --- Custom Alert/Modal Logic (Replaces alert() and confirm()) ---
+        const customAlertModal = document.getElementById('custom-alert-modal');
+        const alertTitle = document.getElementById('alert-title');
+        const alertMessage = document.getElementById('alert-message');
+        const alertContent = document.getElementById('alert-content');
+
+        window.showCustomAlert = (message, title = 'Notification', isError = false) => {
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+            
+            if (isError) {
+                alertTitle.classList.remove('text-gray-800');
+                alertTitle.classList.add('text-red-600');
+            } else {
+                alertTitle.classList.remove('text-red-600');
+                alertTitle.classList.add('text-gray-800');
+            }
+
+            customAlertModal.classList.remove('hidden');
+            // Animate in
+            setTimeout(() => {
+                alertContent.classList.remove('scale-95');
+                alertContent.classList.add('scale-100');
+            }, 10);
+        };
+
+        window.closeCustomAlert = () => {
+            alertContent.classList.remove('scale-100');
+            alertContent.classList.add('scale-95');
+            setTimeout(() => {
+                customAlertModal.classList.add('hidden');
+            }, 150);
+        };
+        // -------------------------------------------------------------------
+
+        // --- MANDATORY FIREBASE/AUTH SETUP (Required for Firestore usage) ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            setLogLevel,
+            collection,
+            addDoc,
+            onSnapshot,
+            query,
+            getDocs
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        let db, auth, userId;
+        // Public Paths
+        const PEER_THREADS_COLLECTION_PATH = `artifacts/${appId}/public/data/peer_threads`;
+        const ADMIN_ANALYTICS_COLLECTION_PATH = `artifacts/${appId}/public/data/admin_analytics`; 
+        
+        // Private Paths (Requires userId to be set)
+        let USER_SCREENINGS_COLLECTION_PATH = null; 
+        let USER_BOOKINGS_COLLECTION_PATH = null; 
+
+        let isAuthReady = false;
+
+        const setupFirebase = async () => {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('Debug');
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                // --- FIX: Ensure userId is set before calling any functions that rely on it ---
+                userId = auth.currentUser?.uid || crypto.randomUUID();
+                document.getElementById('user-id-display').textContent = userId;
+                isAuthReady = true;
+
+                // Define the private paths after userId is known
+                USER_SCREENINGS_COLLECTION_PATH = `artifacts/${appId}/users/${userId}/user_screenings`;
+                USER_BOOKINGS_COLLECTION_PATH = `artifacts/${appId}/users/${userId}/bookings`;
+                console.log(`Firebase Initialized. User ID: ${userId}, App ID: ${appId}`);
+
+                // --- Trigger all data loading and rendering after successful auth ---
+                loadPeerThreads(); 
+                initializeAdminData();
+                renderScreeningForms();
+
+            } catch (error) {
+                console.error("Firebase initialization or authentication failed:", error);
+                
+                // Fallback: Use random ID and still attempt to render forms
+                userId = crypto.randomUUID(); 
+                document.getElementById('user-id-display').textContent = `ERROR: ${userId}`;
+                isAuthReady = true;
+                
+                renderScreeningForms();
+            }
+        };
+
+        // --- FIX: Defer execution of setupFirebase to ensure all DOM elements are defined ---
+        setTimeout(setupFirebase, 0); 
+        // -------------------------------------------------------------------
+
+
+        // --- TAB SWITCHING LOGIC ---
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        const switchTab = (tabId) => {
+            tabContents.forEach(content => content.classList.add('hidden'));
+            tabButtons.forEach(btn => btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-md', 'shadow-indigo-200'));
+
+            document.getElementById(tabId).classList.remove('hidden');
+
+            const activeBtn = document.querySelector(`[data-tab="${tabId.replace('-tab', '')}"]`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-md', 'shadow-indigo-200');
+            }
+            
+            if (tabId === 'admin-tab') {
+                renderAdminDashboard();
+            }
+        };
+
+        switchTab('chat-tab');
+
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const tab = button.getAttribute('data-tab');
+                switchTab(`${tab}-tab`);
+            });
+        });
+
+        // --- CONFIDENTIAL BOOKING LOGIC ---
+        const bookingForm = document.getElementById('booking-form');
+
+        bookingForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!isAuthReady || !userId || !USER_BOOKINGS_COLLECTION_PATH) {
+                showCustomAlert("Authentication is not ready. Please wait a moment and try again.", "Error", true);
+                return;
+            }
+
+            const counsellor = document.getElementById('counsellor').value;
+            const datetime = document.getElementById('datetime').value;
+            const notes = document.getElementById('booking-notes').value.trim();
+            const submitBtn = document.getElementById('booking-submit-btn');
+
+            if (!counsellor || !datetime) {
+                showCustomAlert("Please select a professional and a date/time.", "Missing Information", true);
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting Request...';
+
+            try {
+                await addDoc(collection(db, USER_BOOKINGS_COLLECTION_PATH), {
+                    userId: userId,
+                    counsellor: counsellor,
+                    dateTime: datetime,
+                    notes: notes,
+                    status: 'Pending',
+                    requestedAt: new Date(),
+                });
+
+                showCustomAlert(`Your confidential appointment request with ${counsellor} on ${new Date(datetime).toLocaleString()} has been successfully submitted! The counselor will contact you soon.`, "Booking Confirmed");
+                bookingForm.reset();
+            } catch (error) {
+                console.error("Error submitting booking:", error);
+                showCustomAlert("Failed to submit booking due to a database error. Please try again or call the helpline.", "Submission Failed", true);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Confirm Private Booking';
+            }
+        });
+
+
+        // --- SCREENING LOGIC (PHQ-9 & GAD-7) ---
+
+        const PHQ_9_QUESTIONS = [
+            "Little interest or pleasure in doing things?",
+            "Feeling down, depressed, or hopeless?",
+            "Trouble falling asleep, staying asleep, or sleeping too much?",
+            "Feeling tired or having little energy?",
+            "Poor appetite or overeating?",
+            "Feeling bad about yourself—or that you are a failure or have let yourself or your family down?",
+            "Trouble concentrating on things, such as reading the newspaper or watching television?",
+            "Moving or speaking so slowly that other people could have noticed? Or the opposite—being so fidgety or restless that you have been moving around a lot more than usual?",
+            "Thoughts that you would be better off dead or of hurting yourself in some way?"
+        ];
+
+        const GAD_7_QUESTIONS = [
+            "Feeling nervous, anxious, or on edge?",
+            "Not being able to stop or control worrying?",
+            "Worrying too much about different things?",
+            "Trouble relaxing?",
+            "Being so restless that it's hard to sit still?",
+            "Becoming easily annoyed or irritable?",
+            "Feeling afraid as if something awful might happen?"
+        ];
+
+        const QUESTION_OPTIONS = [
+            "Not at all (0)",
+            "Several days (1)",
+            "More than half the days (2)",
+            "Nearly every day (3)"
+        ];
+
+        const renderScreeningForms = () => {
+            const phq9Container = document.getElementById('phq-9-questions');
+            const gad7Container = document.getElementById('gad-7-questions');
+
+            const createQuestionHTML = (questions, prefix) => {
+                return questions.map((q, index) => `
+                    <div class="screening-question" id="${prefix}-q-${index}">
+                        <p class="font-medium text-gray-800 mb-2">Q${index + 1}. ${q}</p>
+                        <div class="flex flex-wrap space-x-2">
+                            ${QUESTION_OPTIONS.map((option, value) => `
+                                <div>
+                                    <input type="radio" id="${prefix}${index}-${value}" name="${prefix}${index}" value="${value}" class="hidden" required>
+                                    <label for="${prefix}${index}-${value}">${option.split(' ')[0]}</label>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            };
+            
+            // This is where the questions are injected into the DOM
+            phq9Container.innerHTML = createQuestionHTML(PHQ_9_QUESTIONS, 'phq9');
+            gad7Container.innerHTML = createQuestionHTML(GAD_7_QUESTIONS, 'gad7');
+            lucide.createIcons();
+        };
+
+        const getScoreAndCategory = (score, type) => {
+            let category, color, description;
+            
+            if (type === 'PHQ-9') {
+                if (score >= 0 && score <= 4) { category = 'Minimal Depression'; color = 'bg-green-100 text-green-700'; description = 'Your score suggests minimal depression. Maintain healthy habits!'; }
+                else if (score >= 5 && score <= 9) { category = 'Mild Depression'; color = 'bg-yellow-100 text-yellow-700'; description = 'Your score suggests mild depression. Consider the resources tab or brief counseling.'; }
+                else if (score >= 10 && score <= 14) { category = 'Moderate Depression'; color = 'bg-orange-100 text-orange-700'; description = 'Your score suggests moderate depression. We strongly recommend scheduling a confidential appointment via the Booking tab.'; }
+                else { category = 'Severe Depression'; color = 'bg-red-100 text-red-700'; description = 'Your score suggests severe depression. Please prioritize human support immediately through the Booking tab or crisis helpline.'; }
+            } else { // GAD-7
+                if (score >= 0 && score <= 4) { category = 'Minimal Anxiety'; color = 'bg-green-100 text-green-700'; description = 'Your score suggests minimal anxiety. Focus on stress management.'; }
+                else if (score >= 5 && score <= 9) { category = 'Mild Anxiety'; color = 'bg-yellow-100 text-yellow-700'; description = 'Your score suggests mild anxiety. The AI Chatbot and Resources can offer useful coping tips.'; }
+                else if (score >= 10 && score <= 14) { category = 'Moderate Anxiety'; color = 'bg-orange-100 text-orange-700'; description = 'Your score suggests moderate anxiety. We strongly recommend using the Booking tab to connect with a counselor.'; }
+                else { category = 'Severe Anxiety'; color = 'bg-red-100 text-red-700'; description = 'Your score suggests severe anxiety. Please seek professional help right away via the Booking tab or crisis helpline.'; }
+            }
+
+            return { score, category, color, description };
+        };
+
+        const saveScreeningData = async (type, score, category) => {
+            if (!isAuthReady || !userId || !USER_SCREENINGS_COLLECTION_PATH) {
+                console.warn("Auth not ready or user ID missing. Skipping screening data save.");
+                return;
+            }
+
+            const path = USER_SCREENINGS_COLLECTION_PATH;
+            try {
+                await addDoc(collection(db, path), {
+                    userId: userId,
+                    type: type,
+                    score: score,
+                    category: category,
+                    timestamp: new Date(),
+                });
+                console.log(`${type} screening score saved anonymously.`);
+            } catch (error) {
+                console.error(`Error saving ${type} screening data:`, error);
+                showCustomAlert("Failed to anonymously record screening data to the database.", "Database Error", true);
+            }
+        };
+
+        const handleFormSubmit = (e, questions, formId, resultId, type) => {
+            e.preventDefault();
+            const form = document.getElementById(formId);
+            const resultEl = document.getElementById(resultId);
+            let totalScore = 0;
+            let allAnswered = true;
+
+            questions.forEach((q, index) => {
+                const selected = form.querySelector(`input[name='${type.toLowerCase()}${index}']:checked`);
+                if (selected) {
+                    totalScore += parseInt(selected.value);
+                } else {
+                    allAnswered = false;
+                }
+            });
+
+            if (!allAnswered) {
+                showCustomAlert("Please answer all questions before submitting.", "Missing Answers", true);
+                return;
+            }
+
+            const { score, category, color, description } = getScoreAndCategory(totalScore, type);
+
+            resultEl.className = `mt-4 p-4 rounded-xl text-center font-semibold ${color}`;
+            resultEl.innerHTML = `
+                <p class="text-xl mb-2">${type} Score: ${score}</p>
+                <p class="text-lg">${category}</p>
+                <p class="font-normal text-sm mt-2">${description}</p>
+            `;
+            resultEl.classList.remove('hidden');
+
+            saveScreeningData(type, score, category);
+        };
+
+        document.getElementById('phq-9-form').addEventListener('submit', (e) => {
+            handleFormSubmit(e, PHQ_9_QUESTIONS, 'phq-9-form', 'phq-9-result', 'PHQ-9');
+        });
+
+        document.getElementById('gad-7-form').addEventListener('submit', (e) => {
+            handleFormSubmit(e, GAD_7_QUESTIONS, 'gad-7-form', 'gad-7-result', 'GAD-7');
+        });
+
+
+        // --- FIREBASE PEER SUPPORT LOGIC ---
+        const threadsContainer = document.getElementById('threads-container');
+        const newThreadForm = document.getElementById('new-thread-form');
+        const loadingThreads = document.getElementById('loading-threads');
+
+        const renderThreads = (threads) => {
+            threadsContainer.innerHTML = '';
+            loadingThreads.classList.add('hidden');
+
+            if (threads.length === 0) {
+                threadsContainer.innerHTML = `
+                    <div class="text-center py-10 text-gray-500 bg-gray-50 rounded-2xl">
+                        <i data-lucide="inbox" class="w-10 h-10 mx-auto text-yellow-400"></i>
+                        <p class="mt-2 text-lg font-medium">No threads yet. Be the first to start a conversation!</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            threads.forEach(thread => {
+                const threadElement = document.createElement('div');
+                threadElement.className = 'bg-white p-5 rounded-2xl shadow-lg hover:shadow-xl transition duration-200 border border-yellow-300 transform hover:scale-[1.01] cursor-pointer';
+                
+                const timestamp = thread.createdAt ? new Date(thread.createdAt.seconds * 1000).toLocaleString() : 'Just now';
+                const displayUserId = thread.userId.substring(0, 8) + '...';
+
+                threadElement.innerHTML = `
+                    <p class="text-sm font-light text-gray-500 mb-1 flex justify-between items-center">
+                        <span class="text-xs">Posted by: ${displayUserId}</span>
+                        <span class="text-xs">${timestamp}</span>
+                    </p>
+                    <h3 class="text-xl font-bold text-yellow-700 leading-snug">${thread.title}</h3>
+                    <p class="text-gray-800 mt-2 text-sm line-clamp-2">${thread.content}</p>
+                    <button class="mt-3 text-sm text-yellow-600 font-medium hover:text-yellow-800 flex items-center space-x-1">
+                        View/Reply (Mock) <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                `;
+                threadsContainer.appendChild(threadElement);
+            });
+            lucide.createIcons();
+        };
+
+        const loadPeerThreads = () => {
+            if (!isAuthReady) return;
+
+            const q = query(collection(db, PEER_THREADS_COLLECTION_PATH));
+            
+            onSnapshot(q, (snapshot) => {
+                const threads = [];
+                snapshot.forEach((doc) => {
+                    threads.push({ id: doc.id, ...doc.data() });
+                });
+
+                threads.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+                renderThreads(threads);
+            }, (error) => {
+                console.error("Error listening to peer threads:", error);
+                loadingThreads.innerHTML = `<p class="text-red-500 mt-2">Error loading threads. Please check console.</p>`;
+            });
+        };
+
+        newThreadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!isAuthReady || !userId) {
+                showCustomAlert("Authentication is not ready. Please wait a moment and try again.", "Error", true);
+                return;
+            }
+
+            const title = document.getElementById('thread-title').value.trim();
+            const content = document.getElementById('thread-content').value.trim();
+            const postBtn = document.getElementById('post-thread-btn');
+
+            if (!title || !content) {
+                showCustomAlert("Please fill out both the title and content fields.", "Missing Information", true);
+                return;
+            }
+
+            postBtn.disabled = true;
+            postBtn.textContent = 'Posting...';
+
+            try {
+                await addDoc(collection(db, PEER_THREADS_COLLECTION_PATH), {
+                    userId: userId,
+                    title: title,
+                    content: content,
+                    createdAt: new Date(),
+                });
+
+                showCustomAlert("Your thread has been posted! Thank you for contributing to the community.", "Success");
+                newThreadForm.reset();
+            } catch (error) {
+                console.error("Error adding thread:", error);
+                showCustomAlert("Failed to post the thread due to a database error.", "Post Failed", true);
+            } finally {
+                postBtn.disabled = false;
+                postBtn.textContent = 'Post Thread Anonymously';
+            }
+        });
+        
+        // --- ADMIN DASHBOARD LOGIC ---
+
+        const mockSentimentData = [
+            { label: "Happy", percentage: 28, color: "var(--color-pie-happy)" },
+            { label: "Anxious", percentage: 22, color: "var(--color-pie-anxious)" },
+            { label: "Stressed", percentage: 18, color: "var(--color-pie-stressed)" },
+            { label: "Sad", percentage: 15, color: "var(--color-pie-sad)" },
+            { label: "Angry", percentage: 10, color: "var(--color-pie-angry)" },
+            { label: "Neutral", percentage: 7, color: "var(--color-pie-neutral)" },
+        ];
+
+
+        const generateAndSaveMockData = async (analyticsCollection) => {
+            console.log("Generating initial mock analytics data...");
+            const dataToGenerate = 10;
+            const batch = [];
+            const today = new Date();
+
+            for (let i = 0; i < dataToGenerate; i++) {
+                const day = new Date(today);
+                day.setDate(today.getDate() - i); 
+
+                const mockAnxietyScore = (Math.random() * 3) + 1.5; 
+                const crisisReferralCount = Math.random() < 0.25 ? Math.floor(Math.random() * 4) + 1 : 0; 
+
+                batch.push(addDoc(analyticsCollection, {
+                    timestamp: day,
+                    mockAnxietyScore: parseFloat(mockAnxietyScore.toFixed(1)),
+                    chatSessionCount: Math.floor(Math.random() * 50) + 10, 
+                    crisisReferralCount: crisisReferralCount, 
+                }));
+            }
+            await Promise.all(batch);
+        };
+        
+        const initializeAdminData = async () => {
+            setTimeout(async () => {
+                if (!isAuthReady || !db) return;
+                
+                try {
+                    const analyticsCollection = collection(db, ADMIN_ANALYTICS_COLLECTION_PATH);
+                    const snapshot = await getDocs(analyticsCollection);
+
+                    if (snapshot.empty) {
+                        await generateAndSaveMockData(analyticsCollection);
+                    }
+                } catch (error) {
+                    console.error("Error initializing Admin Data:", error);
+                }
+            }, 1000);
+        };
+
+        const renderEmotionDistribution = () => {
+            const chartEl = document.getElementById('pie-chart-mockup');
+            chartEl.innerHTML = ''; 
+
+            const size = 180;
+            const radius = size / 2;
+            let currentAngle = 0;
+            let svgPaths = '';
+
+            const getCoords = (angleInDegrees) => {
+                const angleInRadians = (angleInDegrees - 90) * (Math.PI / 180);
+                return {
+                    x: radius + radius * Math.cos(angleInRadians),
+                    y: radius + radius * Math.sin(angleInRadians)
+                };
+            };
+
+            mockSentimentData.forEach(item => {
+                const angle = (item.percentage / 100) * 360;
+                const endAngle = currentAngle + angle;
+
+                const start = getCoords(currentAngle);
+                const end = getCoords(endAngle);
+                const largeArcFlag = angle > 180 ? 1 : 0;
+
+                const pathData = [
+                    `M ${radius},${radius}`,
+                    `L ${start.x},${start.y}`,
+                    `A ${radius},${radius} 0 ${largeArcFlag} 1 ${end.x},${end.y}`,
+                    'Z'
+                ].join(' ');
+
+                svgPaths += `<path d="${pathData}" fill="${item.color}" />`;
+                currentAngle = endAngle;
+            });
+
+            const svg = `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" class="flex-shrink-0 mb-4 md:mb-0">
+                ${svgPaths}
+            </svg>`;
+            
+            const legend = `<div class="flex flex-wrap max-w-xs text-sm ml-4 self-center">
+                ${mockSentimentData.map(item => `
+                    <div class="flex items-center w-1/2 mt-2">
+                        <span class="w-3 h-3 rounded-full mr-2" style="background-color: ${item.color}"></span>
+                        <span class="text-gray-700">${item.label} ${item.percentage}%</span>
+                    </div>
+                `).join('')}
+            </div>`;
+
+            chartEl.innerHTML = svg + legend;
+        };
+
+
+        const renderWeeklySentimentTrends = (data) => {
+            const chartEl = document.getElementById('chart-mockup');
+            chartEl.innerHTML = '';
+            chartEl.classList.add('flex', 'items-end', 'justify-between'); 
+
+            if (data.length < 7) {
+                chartEl.innerHTML = '<p class="text-gray-500 text-sm p-4">Not enough data points (min 7 days) to render trend chart.</p>';
+                return;
+            }
+
+            const displayData = data.slice(-7).reverse(); 
+            const maxSentiment = 60; 
+
+            const dateOptions = { day: '2-digit', month: 'short' };
+            const dates = displayData.map(item => new Date(item.timestamp.seconds * 1000).toLocaleDateString('en-US', dateOptions).replace(',', ''));
+            
+            displayData.forEach((item, index) => {
+                const mockPosScore = Math.min(maxSentiment, Math.round(50 + (4.5 - item.mockAnxietyScore) * 5));
+                const mockNegScore = Math.min(maxSentiment, Math.round(15 + item.mockAnxietyScore * 5));
+
+                const posHeight = Math.max(2, (mockPosScore / maxSentiment) * 100);
+                const negHeight = Math.max(2, (mockNegScore / maxSentiment) * 100);
+                
+                const barContainer = document.createElement('div');
+                barContainer.className = 'flex flex-col items-center h-full justify-end';
+                barContainer.style.width = '12%';
+
+                barContainer.innerHTML = `
+                    <div class="flex items-end h-full w-full justify-center space-x-[2px]">
+                        <!-- Negative Sentiment (Red) -->
+                        <div class="w-1/2 bg-red-500 rounded-t-sm transition-all duration-700 ease-out shadow-md" 
+                            style="height: ${negHeight}%;" title="Negative: ${mockNegScore}%"></div>
+                        <!-- Positive Sentiment (Green) -->
+                        <div class="w-1/2 bg-emerald-500 rounded-t-sm transition-all duration-700 ease-out shadow-md" 
+                            style="height: ${posHeight}%;" title="Positive: ${mockPosScore}%"></div>
+                    </div>
+                    <p class="text-xs text-gray-600 mt-2 font-medium">${dates[index]}</p>
+                `;
+
+                chartEl.appendChild(barContainer);
+            });
+            lucide.createIcons();
+        };
+
+        const renderAdminDashboard = async () => {
+            if (!isAuthReady || !db) {
+                setTimeout(renderAdminDashboard, 500);
+                return;
+            }
+
+            document.getElementById('chart-mockup').innerHTML = `
+                <div class="text-center text-gray-500 w-full py-6">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto text-indigo-500"></i>
+                    <p class="mt-2">Calculating trends...</p>
+                </div>
+            `;
+            document.getElementById('pie-chart-mockup').innerHTML = `
+                <div class="text-center text-gray-500 w-full py-6">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto text-indigo-500"></i>
+                    <p class="mt-2">Loading distribution...</p>
+                </div>
+            `;
+            lucide.createIcons();
+
+            try {
+                const analyticsCollection = collection(db, ADMIN_ANALYTICS_COLLECTION_PATH);
+                const snapshot = await getDocs(analyticsCollection);
+                let allData = [];
+                snapshot.forEach(doc => allData.push(doc.data()));
+
+                allData.sort((a, b) => (a.timestamp?.seconds || 0) - (b.timestamp?.seconds || 0));
+
+                const totalEntries = allData.reduce((sum, item) => sum + (item.chatSessionCount || 0), 0);
+                const totalCrisisReferrals = allData.reduce((sum, item) => sum + (item.crisisReferralCount || 0), 0);
+                
+                const positiveCount = allData.filter(item => item.mockAnxietyScore < 2.5).length;
+                const negativeCount = allData.filter(item => item.mockAnxietyScore >= 2.5).length;
+                const totalSentimentSamples = positiveCount + negativeCount;
+
+                const positivePercent = totalSentimentSamples > 0 ? ((positiveCount / totalSentimentSamples) * 100).toFixed(0) : '0';
+                const negativePercent = totalSentimentSamples > 0 ? ((negativeCount / totalSentimentSamples) * 100).toFixed(0) : '0';
+                
+                document.getElementById('stat-total-entries').textContent = totalEntries.toLocaleString();
+                document.getElementById('stat-positive-sentiment').textContent = `${positivePercent}%`;
+                document.getElementById('stat-negative-sentiment').textContent = `${negativePercent}%`;
+                document.getElementById('stat-risk-alerts').textContent = totalCrisisReferrals;
+
+                renderWeeklySentimentTrends(allData);
+                renderEmotionDistribution();
+
+            } catch (error) {
+                console.error("Error rendering Admin Dashboard:", error);
+                document.getElementById('analytics-summary').innerHTML = '<p class="col-span-4 text-red-500">Failed to load analytics data.</p>';
+                document.getElementById('chart-mockup').innerHTML = '<p class="text-red-500 text-sm p-4">Error loading bar chart data.</p>';
+                document.getElementById('pie-chart-mockup').innerHTML = '<p class="text-red-500 text-sm p-4">Error loading pie chart data.</p>';
+            }
+        };
+
+
+        // --- LIVE AI CHATBOT LOGIC (Fully Implemented) ---
+        const chatBox = document.getElementById('chat-box');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const chatErrorMessage = document.getElementById('chat-error-message');
+        
+        const exponentialBackoffFetch = async (url, options, maxRetries = 5, delay = 1000) => {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        if (response.status === 429 && i < maxRetries - 1) {
+                            await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                            continue;
+                        }
+                        throw new Error(`API call failed with status: ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                }
+            }
+        };
+
+        const callGemini = async (prompt) => {
+            const apiKey = ""; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            
+            const systemPrompt = `You are Sahaay, a highly confidential, empathetic, and non-judgemental AI psychological first-aid support bot designed specifically for college students in a regional context. Your primary role is to provide immediate emotional validation and safe, simple coping strategies (e.g., 4-7-8 breathing, grounding, short study breaks, hydration).
+
+            RULES:
+            1. Keep responses very concise (2-3 sentences max).
+            2. NEVER give medical diagnoses, therapy, or complex psychiatric advice.
+            3. If the user mentions words like 'suicide', 'self-harm', 'crisis', 'hopeless', 'end it', or repeats strong distress, STOP providing tips. Respond immediately with this clear, direct referral statement and nothing else: "Thank you for reaching out. Please understand that I am not a substitute for a human counselor. For immediate, human support, use the 'Booking' tab to find the crisis helpline or schedule a confidential session. I am here for quick support, but a human professional is best right now."
+            4. If the issue is serious but not a crisis (e.g., high anxiety, burnout), always end your tip with a gentle prompt to use the 'Booking' tab for professional help.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            const options = {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            };
+
+            const fallbackText = `I hear you, and I want you to know you're not alone. Try stepping outside for 60 seconds to reset your focus. If you need deeper support, please check the 'Booking' tab for a human professional.`;
+
+
+            try {
+                const response = await exponentialBackoffFetch(apiUrl, options);
+                const result = await response.json();
+                
+                const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (generatedText) {
+                    return generatedText;
+                }
+                
+                console.error("Gemini API returned an unexpected response structure. Using safe fallback.");
+                return fallbackText;
+
+            } catch (error) {
+                console.error("Gemini API call failed (using safe fallback):", error);
+                return fallbackText;
+            }
+        };
+
+        const appendMessage = (text, sender) => {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('flex', sender === 'user' ? 'justify-end' : 'justify-start');
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.classList.add('p-4', 'shadow-md', 'text-sm');
+            contentDiv.classList.add(sender === 'user' ? 'chat-message-user' : 'chat-message-ai');
+            contentDiv.innerHTML = text; 
+            
+            messageDiv.appendChild(contentDiv);
+            chatBox.appendChild(messageDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        };
+
+        const showLoading = () => {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loading-indicator';
+            loadingDiv.classList.add('flex', 'justify-start');
+            loadingDiv.innerHTML = `
+                <div class="chat-message-ai p-4 shadow-md flex items-center space-x-2 text-sm">
+                    <span class="text-gray-600">Sahaay is thinking...</span>
+                    <div class="flex space-x-1">
+                        <div class="loading-dot w-2 h-2 bg-indigo-500 rounded-full"></div>
+                        <div class="loading-dot w-2 h-2 bg-indigo-500 rounded-full"></div>
+                        <div class="loading-dot w-2 h-2 bg-indigo-500 rounded-full"></div>
+                    </div>
+                </div>
+            `;
+            chatBox.appendChild(loadingDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return loadingDiv;
+        };
+
+        const sendMessage = async () => {
+            const prompt = chatInput.value.trim();
+            if (!prompt) return;
+
+            chatInput.value = '';
+            chatErrorMessage.classList.add('hidden');
+            sendBtn.disabled = true;
+            chatInput.disabled = true;
+
+            appendMessage(prompt, 'user');
+
+            const loadingIndicator = showLoading();
+
+            try {
+                const aiResponse = await callGemini(prompt);
+                loadingIndicator.remove();
+                appendMessage(aiResponse, 'ai');
+
+            } catch (error) {
+                console.error("Chat error:", error);
+                loadingIndicator.remove();
+                chatErrorMessage.classList.remove('hidden');
+                appendMessage("I apologize, I can't connect right now. Please try a simple coping technique like grounding or use the 'Booking' tab for immediate help.", 'ai');
+            } finally {
+                sendBtn.disabled = false;
+                chatInput.disabled = false;
+                chatInput.focus();
+            }
+        };
+
+        sendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+    </script>
+<!-- Code injected by live-server -->
+<script>
+	// <![CDATA[  <-- For SVG support
+	if ('WebSocket' in window) {
+		(function () {
+			function refreshCSS() {
+				var sheets = [].slice.call(document.getElementsByTagName("link"));
+				var head = document.getElementsByTagName("head")[0];
+				for (var i = 0; i < sheets.length; ++i) {
+					var elem = sheets[i];
+					var parent = elem.parentElement || head;
+					parent.removeChild(elem);
+					var rel = elem.rel;
+					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
+						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
+						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
+					}
+					parent.appendChild(elem);
+				}
+			}
+			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
+			var address = protocol + window.location.host + window.location.pathname + '/ws';
+			var socket = new WebSocket(address);
+			socket.onmessage = function (msg) {
+				if (msg.data == 'reload') window.location.reload();
+				else if (msg.data == 'refreshcss') refreshCSS();
+			};
+			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
+				console.log('Live reload enabled.');
+				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
+			}
+		})();
+	}
+	else {
+		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
+	}
+	// ]]>
+</script>
+</body>
+</html>
